@@ -478,4 +478,74 @@ class EmailService:
         )
 
 
+    async def send_plan_upgrade_request_to_admin(
+        self,
+        admin_email: str,
+        user_name: str,
+        user_email: str,
+        requested_plan: str,
+        price_inr: float,
+        notes: Optional[str] = None,
+    ) -> bool:
+        """Send an email alert to administrator when a user requests a plan upgrade."""
+        subject = f"[Action Required] Plan Upgrade Request from {user_name} ({requested_plan.upper()})"
+        clean_name = user_name.strip() or "User"
+        user_note_block = f"<p><strong>User Note:</strong> {notes}</p>" if notes else ""
+        text_notes = f"User Note: {notes}\n" if notes else ""
+
+        text_content = (
+            f"Hello Administrator,\n\n"
+            f"A user has requested to upgrade their PocketFlow subscription plan.\n\n"
+            f"User: {clean_name}\n"
+            f"Email: {user_email}\n"
+            f"Requested Plan: {requested_plan.upper()} (₹{price_inr:,.2f}/month)\n"
+            f"{text_notes}\n"
+            f"Please log in to the PocketFlow Admin Portal to review and activate this plan.\n\n"
+            f"Best regards,\nPocketFlow System"
+        )
+
+        html_content = f"""<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Plan Upgrade Request</title>
+  <style>
+    body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; padding: 24px; color: #1e293b; }}
+    .container {{ max-width: 540px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }}
+    .header {{ background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); padding: 28px 24px; text-align: center; color: #ffffff; }}
+    .content {{ padding: 28px 24px; }}
+    .badge {{ display: inline-block; padding: 4px 10px; background: #e0e7ff; color: #3730a3; font-weight: 700; border-radius: 6px; text-transform: uppercase; font-size: 12px; }}
+    .details {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 20px 0; }}
+    .details p {{ margin: 6px 0; font-size: 14px; }}
+    .footer {{ background: #f8fafc; padding: 14px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; }}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2 style="margin:0; font-size: 20px;">⚡ New Plan Upgrade Request</h2>
+    </div>
+    <div class="content">
+      <p>Hello Admin,</p>
+      <p>A user has submitted a request to upgrade their PocketFlow plan:</p>
+      <div class="details">
+        <p><strong>User:</strong> {clean_name}</p>
+        <p><strong>Email:</strong> {user_email}</p>
+        <p><strong>Requested Plan:</strong> <span class="badge">{requested_plan}</span> &bull; <strong>₹{price_inr:,.2f} INR / mo</strong></p>
+        {user_note_block}
+      </div>
+      <p>Log in to your PocketFlow dashboard under <strong>User Management</strong> to review, set validity dates, and activate their plan.</p>
+    </div>
+    <div class="footer">&copy; PocketFlow Administration</div>
+  </div>
+</body>
+</html>"""
+        return await self.send_email_async(
+            to_email=admin_email,
+            subject=subject,
+            html_content=html_content,
+            text_content=text_content,
+        )
+
+
 email_service = EmailService()

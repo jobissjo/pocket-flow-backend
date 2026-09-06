@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Optional, List
 from fastapi import HTTPException, status
 from beanie import PydanticObjectId
 
@@ -22,6 +23,8 @@ class UserService:
             is_active=user.is_active,
             role=getattr(user, "role", "user") or "user",
             subscription_plan=getattr(user, "subscription_plan", "free") or "free",
+            subscription_start_date=getattr(user, "subscription_start_date", None),
+            subscription_end_date=getattr(user, "subscription_end_date", None),
             created_at=user.created_at,
             updated_at=user.updated_at,
         )
@@ -39,7 +42,7 @@ class UserService:
         if data.full_name is not None:
             user.full_name = data.full_name
 
-        user.updated_at = datetime.now(timezone.utc)
+        user.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
         saved = await user_repo.save(user)
         return self.get_profile(saved)
 

@@ -11,6 +11,8 @@ class UserResponse(BaseModel):
     is_active: bool
     role: str = "user"
     subscription_plan: str = "free"
+    subscription_start_date: Optional[datetime] = None
+    subscription_end_date: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 

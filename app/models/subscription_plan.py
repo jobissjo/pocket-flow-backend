@@ -13,6 +13,7 @@ class SubscriptionPlan(Document):
     daily_transactions_limit: int = 10
     max_tokens_per_message: int = 1500
     price: float = 0.0
+    currency: str = "INR"
     is_active: bool = True
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))

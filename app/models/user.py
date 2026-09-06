@@ -15,6 +15,8 @@ class User(Document):
     auth_provider: str = "local"
     role: str = "user"  # "user" | "admin"
     subscription_plan: str = "free"  # references SubscriptionPlan.code
+    subscription_start_date: Optional[datetime] = None
+    subscription_end_date: Optional[datetime] = None
     otp: Optional[str] = None
     otp_expires_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
