@@ -26,7 +26,7 @@ async def _patched_aggregate(self, *args, **kwargs):
 
 AsyncMongoMockCollection.aggregate = _patched_aggregate
 
-from app.core.database import DEFAULT_SYSTEM_CATEGORIES
+from app.core.database import DEFAULT_SYSTEM_CATEGORIES, DEFAULT_SUBSCRIPTION_PLANS
 from app.models.account import Account
 from app.models.category import Category
 from app.models.credit_card import CreditCard
@@ -35,6 +35,8 @@ from app.models.transaction import Transaction
 from app.models.transaction_import import TransactionImport
 from app.models.user import User
 from app.models.monthly_plan import MonthlyPlan
+from app.models.subscription_plan import SubscriptionPlan
+from app.models.daily_usage import UserDailyUsage
 from app.main import app
 
 
@@ -70,12 +72,18 @@ async def init_mock_db():
             EMI,
             TransactionImport,
             MonthlyPlan,
+            SubscriptionPlan,
+            UserDailyUsage,
         ],
     )
 
     # Seed system categories
     system_cats = [Category(**cat) for cat in DEFAULT_SYSTEM_CATEGORIES]
     await Category.insert_many(system_cats)
+
+    # Seed subscription plans
+    plans = [SubscriptionPlan(**p) for p in DEFAULT_SUBSCRIPTION_PLANS]
+    await SubscriptionPlan.insert_many(plans)
 
     yield db
 
@@ -88,6 +96,8 @@ async def init_mock_db():
     await EMI.delete_all()
     await TransactionImport.delete_all()
     await MonthlyPlan.delete_all()
+    await SubscriptionPlan.delete_all()
+    await UserDailyUsage.delete_all()
     settings.SMTP_ENABLED = orig_smtp
 
 

@@ -24,6 +24,7 @@ from app.schemas.ai_chat import (
     ChatResponse,
     ToolExecutionRecord,
 )
+from app.services.subscription import subscription_service
 
 logger = logging.getLogger("pocketflow.ai_chat")
 
@@ -112,6 +113,11 @@ You assist the user in managing their personal finances, including bank accounts
         Processes a user chat message with conversation history, performs tool calling
         via LangChain against registered PocketFlow MCP tools, and returns the response.
         """
+        # Validate subscription limits (daily quota and per-message token limit)
+        await subscription_service.check_and_increment_ai_message(
+            user=user, message_text=request.message
+        )
+
         llm, active_provider, active_model = self.get_chat_model()
 
         # 1. Prepare system message and history

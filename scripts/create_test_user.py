@@ -24,6 +24,8 @@ async def create_test_user():
         print(f"User '{test_email}' already exists. Updating password and ensuring active status...")
         existing_user.hashed_password = get_password_hash(test_password)
         existing_user.is_active = True
+        existing_user.role = "user"
+        existing_user.subscription_plan = "free"
         existing_user.otp = None
         existing_user.otp_expires_at = None
         await existing_user.save()
@@ -35,6 +37,8 @@ async def create_test_user():
             mobile="9876543210",
             hashed_password=get_password_hash(test_password),
             is_active=True,
+            role="user",
+            subscription_plan="free",
         )
         await new_user.insert()
         print(f"Created new active test user: {test_email}")

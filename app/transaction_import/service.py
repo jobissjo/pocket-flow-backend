@@ -23,6 +23,7 @@ from app.transaction_import.schemas import (
     TransactionItemDraft,
 )
 from app.transaction_import.validator import transaction_import_validator
+from app.services.subscription import subscription_service
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +74,10 @@ class TransactionImportService:
                 detail=err_msg or "Invalid file.",
             )
 
-        # 2. Persist image file locally
+        # 2. Subscription quota check & increment
+        await subscription_service.check_and_increment_bill_scan(user)
+
+        # 3. Persist image file locally
         user_dir = os.path.join(settings.UPLOAD_DIR, str(user.id))
         os.makedirs(user_dir, exist_ok=True)
 

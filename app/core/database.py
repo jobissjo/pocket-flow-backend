@@ -11,8 +11,47 @@ from app.models.transaction import Transaction
 from app.models.emi import EMI
 from app.models.transaction_import import TransactionImport
 from app.models.monthly_plan import MonthlyPlan
+from app.models.subscription_plan import SubscriptionPlan
+from app.models.daily_usage import UserDailyUsage
 
 logger = logging.getLogger(__name__)
+
+# Default subscription plans to seed
+DEFAULT_SUBSCRIPTION_PLANS = [
+    {
+        "name": "Free",
+        "code": "free",
+        "description": "Free starter tier with essential personal finance features.",
+        "daily_ai_messages_limit": 10,
+        "daily_bill_scans_limit": 3,
+        "daily_transactions_limit": 10,
+        "max_tokens_per_message": 1500,
+        "price": 0.0,
+        "is_active": True,
+    },
+    {
+        "name": "Basic",
+        "code": "basic",
+        "description": "Basic tier for regular personal finance tracking.",
+        "daily_ai_messages_limit": 25,
+        "daily_bill_scans_limit": 10,
+        "daily_transactions_limit": 25,
+        "max_tokens_per_message": 3000,
+        "price": 4.99,
+        "is_active": True,
+    },
+    {
+        "name": "Premium",
+        "code": "premium",
+        "description": "Power user tier with generous limits and priority capabilities.",
+        "daily_ai_messages_limit": 100,
+        "daily_bill_scans_limit": 25,
+        "daily_transactions_limit": 50,
+        "max_tokens_per_message": 6000,
+        "price": 9.99,
+        "is_active": True,
+    },
+]
 
 # Default system categories to seed
 DEFAULT_SYSTEM_CATEGORIES = [
@@ -54,6 +93,19 @@ async def seed_system_categories() -> None:
         logger.error(f"Error seeding system categories: {e}")
 
 
+async def seed_subscription_plans() -> None:
+    """Seed default subscription plans if they do not exist."""
+    try:
+        for plan_data in DEFAULT_SUBSCRIPTION_PLANS:
+            existing = await SubscriptionPlan.find_one(SubscriptionPlan.code == plan_data["code"])
+            if not existing:
+                plan = SubscriptionPlan(**plan_data)
+                await plan.insert()
+                logger.info(f"Seeded subscription plan: {plan.name} ({plan.code})")
+    except Exception as e:
+        logger.error(f"Error seeding subscription plans: {e}")
+
+
 async def init_db(client: AsyncMongoClient = None) -> AsyncMongoClient:
     """Initialize MongoDB connection and Beanie ODM."""
     if client is None:
@@ -72,11 +124,15 @@ async def init_db(client: AsyncMongoClient = None) -> AsyncMongoClient:
             EMI,
             TransactionImport,
             MonthlyPlan,
+            SubscriptionPlan,
+            UserDailyUsage,
         ],
     )
     logger.info(f"Connected to MongoDB database: '{settings.DATABASE_NAME}' and initialized Beanie.")
 
-    # Seed default system categories
+    # Seed default system categories and subscription plans
     await seed_system_categories()
+    await seed_subscription_plans()
 
     return client
+

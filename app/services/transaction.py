@@ -19,6 +19,7 @@ from app.schemas.transaction import (
     TransactionResponse,
     TransactionUpdate,
 )
+from app.services.subscription import subscription_service
 
 
 class TransactionService:
@@ -92,6 +93,9 @@ class TransactionService:
     async def create_transaction(
         self, user: User, data: TransactionCreate
     ) -> TransactionResponse:
+        # Check subscription quota for adding transactions
+        await subscription_service.check_and_increment_transaction(user)
+
         # Validate Category
         try:
             cat_oid = PydanticObjectId(data.category_id)

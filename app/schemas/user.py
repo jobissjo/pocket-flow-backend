@@ -9,6 +9,8 @@ class UserResponse(BaseModel):
     mobile: Optional[str] = None
     full_name: str
     is_active: bool
+    role: str = "user"
+    subscription_plan: str = "free"
     created_at: datetime
     updated_at: datetime
 

@@ -13,6 +13,8 @@ class User(Document):
     google_id: Optional[str] = None
     avatar_url: Optional[str] = None
     auth_provider: str = "local"
+    role: str = "user"  # "user" | "admin"
+    subscription_plan: str = "free"  # references SubscriptionPlan.code
     otp: Optional[str] = None
     otp_expires_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))

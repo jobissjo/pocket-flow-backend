@@ -20,6 +20,8 @@ class UserService:
             mobile=user.mobile,
             full_name=user.full_name,
             is_active=user.is_active,
+            role=getattr(user, "role", "user") or "user",
+            subscription_plan=getattr(user, "subscription_plan", "free") or "free",
             created_at=user.created_at,
             updated_at=user.updated_at,
         )

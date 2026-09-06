@@ -10,6 +10,7 @@ from app.routes.emi import router as emi_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes.ai_chat import router as ai_chat_router
 from app.routes.monthly_plan import router as monthly_plan_router
+from app.routes.subscriptions import router as subscriptions_router
 from app.transaction_import import transaction_import_router
 
 api_router = APIRouter()
@@ -24,6 +25,7 @@ api_router.include_router(emi_router)
 api_router.include_router(dashboard_router)
 api_router.include_router(ai_chat_router)
 api_router.include_router(monthly_plan_router)
+api_router.include_router(subscriptions_router)
 api_router.include_router(transaction_import_router)
 
 __all__ = ["api_router"]

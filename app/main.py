@@ -57,6 +57,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from starlette.middleware.sessions import SessionMiddleware
+from app.core.admin import setup_admin
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.SECRET_KEY,
+)
+
+# Mount administrative dashboard at /sqladmin
+setup_admin(app)
+
 
 from fastapi.encoders import jsonable_encoder
 
