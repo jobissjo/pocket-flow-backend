@@ -288,7 +288,7 @@ class EMIService:
             )
         elif emi.credit_card_id:
             await credit_card_repo.update_outstanding(
-                emi.credit_card_id, user.id, emi.monthly_emi_amount
+                emi.credit_card_id, user.id, -emi.monthly_emi_amount
             )
 
         return EMIMarkPaidResponse(

@@ -83,3 +83,54 @@ async def test_emi_lifecycle_and_mark_paid(
     # 7. Delete EMI
     del_resp = await client.delete(f"/api/emi/{emi_id}", headers=auth_headers)
     assert del_resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_credit_card_emi_mark_paid_reduces_outstanding(
+    client: AsyncClient, auth_headers: dict
+):
+    # 1. Create credit card with outstanding amount
+    card_resp = await client.post(
+        "/api/credit-cards",
+        headers=auth_headers,
+        json={
+            "card_name": "HDFC Regalia",
+            "provider": "HDFC",
+            "last_four": "4321",
+            "credit_limit": 100000.0,
+            "outstanding_amount": 15000.0,
+            "billing_date": 15,
+            "payment_due_date": 5,
+        },
+    )
+    assert card_resp.status_code == 201
+    card_id = card_resp.json()["id"]
+
+    # 2. Create EMI linked to credit card
+    create_resp = await client.post(
+        "/api/emi",
+        headers=auth_headers,
+        json={
+            "name": "Phone EMI",
+            "total_amount": 15000.0,
+            "monthly_emi_amount": 5000.0,
+            "total_installments": 3,
+            "paid_installments": 0,
+            "start_date": "2026-01-01T00:00:00Z",
+            "due_day": 5,
+            "credit_card_id": card_id,
+        },
+    )
+    assert create_resp.status_code == 201
+    emi_id = create_resp.json()["id"]
+
+    # 3. Mark installment as paid -> should reduce credit card outstanding_amount by 5,000
+    pay_resp = await client.post(
+        f"/api/emi/{emi_id}/mark-paid", headers=auth_headers
+    )
+    assert pay_resp.status_code == 200
+    assert pay_resp.json()["emi"]["paid_installments"] == 1
+
+    card_check = await client.get(f"/api/credit-cards/{card_id}", headers=auth_headers)
+    assert card_check.status_code == 200
+    assert card_check.json()["outstanding_amount"] == 10000.0
