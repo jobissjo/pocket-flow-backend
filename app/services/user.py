@@ -9,6 +9,10 @@ from app.models.credit_card import CreditCard
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.models.emi import EMI
+from app.models.monthly_plan import MonthlyPlan
+from app.models.daily_usage import UserDailyUsage
+from app.models.transaction_import import TransactionImport
+from app.models.plan_request import PlanUpgradeRequest
 from app.repositories.user import user_repo
 from app.schemas.user import UserResponse, UserUpdate
 
@@ -51,6 +55,10 @@ class UserService:
         # Cascade delete user-owned records
         await Transaction.find(Transaction.user_id == user_id).delete()
         await EMI.find(EMI.user_id == user_id).delete()
+        await MonthlyPlan.find(MonthlyPlan.user_id == user_id).delete()
+        await UserDailyUsage.find(UserDailyUsage.user_id == user_id).delete()
+        await TransactionImport.find(TransactionImport.user_id == user_id).delete()
+        await PlanUpgradeRequest.find(PlanUpgradeRequest.user_id == user_id).delete()
         await Account.find(Account.user_id == user_id).delete()
         await CreditCard.find(CreditCard.user_id == user_id).delete()
         await Category.find(Category.user_id == user_id, Category.is_system == False).delete()

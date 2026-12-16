@@ -218,11 +218,35 @@ class EMIService:
             emi.status = EMIStatus.COMPLETED
 
         if data.account_id is not None:
-            acc_oid = PydanticObjectId(data.account_id)
+            try:
+                acc_oid = PydanticObjectId(data.account_id)
+            except Exception:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid account ID format.",
+                )
+            acc = await account_repo.get_by_id_and_user(acc_oid, user.id)
+            if not acc:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Linked bank account does not exist.",
+                )
             emi.account_id = acc_oid
             emi.credit_card_id = None
         if data.credit_card_id is not None:
-            card_oid = PydanticObjectId(data.credit_card_id)
+            try:
+                card_oid = PydanticObjectId(data.credit_card_id)
+            except Exception:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid credit card ID format.",
+                )
+            card = await credit_card_repo.get_by_id_and_user(card_oid, user.id)
+            if not card:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Linked credit card does not exist.",
+                )
             emi.credit_card_id = card_oid
             emi.account_id = None
 

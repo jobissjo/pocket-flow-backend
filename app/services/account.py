@@ -4,6 +4,8 @@ from fastapi import HTTPException, status
 from beanie import PydanticObjectId
 
 from app.models.account import Account
+from app.models.emi import EMI
+from app.models.transaction import Transaction
 from app.models.user import User
 from app.repositories.account import account_repo
 from app.schemas.account import AccountCreate, AccountResponse, AccountUpdate
@@ -111,6 +113,14 @@ class AccountService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Account not found.",
             )
+
+        # Unlink transactions and EMIs referencing this account
+        await Transaction.find(
+            Transaction.user_id == user.id, Transaction.account_id == account.id
+        ).update({"$set": {"account_id": None}})
+        await EMI.find(
+            EMI.user_id == user.id, EMI.account_id == account.id
+        ).update({"$set": {"account_id": None}})
 
         await account_repo.delete(account)
 

@@ -89,6 +89,9 @@ class TransactionService:
             if trans_type == TransactionType.EXPENSE:
                 # Expense increases outstanding amount
                 await credit_card_repo.update_outstanding(credit_card_id, user_id, amount * multiplier)
+            elif trans_type == TransactionType.INCOME:
+                # Income/refund on a credit card decreases outstanding amount
+                await credit_card_repo.update_outstanding(credit_card_id, user_id, -amount * multiplier)
 
     async def create_transaction(
         self, user: User, data: TransactionCreate
@@ -222,7 +225,56 @@ class TransactionService:
                 detail="Transaction not found.",
             )
 
-        # Step 1: Revert old financial effect
+        # Step 1: Validate all new references BEFORE mutating balances
+        new_cat_oid = None
+        if data.category_id is not None:
+            try:
+                new_cat_oid = PydanticObjectId(data.category_id)
+            except Exception:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid category ID format.",
+                )
+            cat = await category_repo.get_accessible_by_id(new_cat_oid, user.id)
+            if not cat:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Selected category does not exist.",
+                )
+
+        new_acc_oid = None
+        if data.account_id is not None:
+            try:
+                new_acc_oid = PydanticObjectId(data.account_id)
+            except Exception:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid account ID format.",
+                )
+            acc = await account_repo.get_by_id_and_user(new_acc_oid, user.id)
+            if not acc:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Selected bank account does not exist.",
+                )
+
+        new_card_oid = None
+        if data.credit_card_id is not None:
+            try:
+                new_card_oid = PydanticObjectId(data.credit_card_id)
+            except Exception:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid credit card ID format.",
+                )
+            card = await credit_card_repo.get_by_id_and_user(new_card_oid, user.id)
+            if not card:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Selected credit card does not exist.",
+                )
+
+        # Step 2: Revert old financial effect
         await self._apply_financial_effect(
             user_id=user.id,
             trans_type=tx.type,
@@ -232,7 +284,7 @@ class TransactionService:
             reverse=True,
         )
 
-        # Step 2: Apply field updates & validate references
+        # Step 3: Apply field updates
         if data.title is not None:
             tx.title = data.title
         if data.amount is not None:
@@ -243,43 +295,19 @@ class TransactionService:
             tx.date = data.date
         if data.notes is not None:
             tx.notes = data.notes
-
-        if data.category_id is not None:
-            cat_oid = PydanticObjectId(data.category_id)
-            cat = await category_repo.get_accessible_by_id(cat_oid, user.id)
-            if not cat:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Selected category does not exist.",
-                )
-            tx.category_id = cat_oid
-
-        if data.account_id is not None:
-            acc_oid = PydanticObjectId(data.account_id)
-            acc = await account_repo.get_by_id_and_user(acc_oid, user.id)
-            if not acc:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Selected bank account does not exist.",
-                )
-            tx.account_id = acc_oid
+        if new_cat_oid is not None:
+            tx.category_id = new_cat_oid
+        if new_acc_oid is not None:
+            tx.account_id = new_acc_oid
             tx.credit_card_id = None
-
-        if data.credit_card_id is not None:
-            card_oid = PydanticObjectId(data.credit_card_id)
-            card = await credit_card_repo.get_by_id_and_user(card_oid, user.id)
-            if not card:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Selected credit card does not exist.",
-                )
-            tx.credit_card_id = card_oid
+        if new_card_oid is not None:
+            tx.credit_card_id = new_card_oid
             tx.account_id = None
 
         tx.updated_at = datetime.now(timezone.utc)
         saved_tx = await transaction_repo.save(tx)
 
-        # Step 3: Apply new financial effect
+        # Step 4: Apply new financial effect
         await self._apply_financial_effect(
             user_id=user.id,
             trans_type=saved_tx.type,

@@ -4,6 +4,8 @@ from fastapi import HTTPException, status
 from beanie import PydanticObjectId
 
 from app.models.credit_card import CreditCard
+from app.models.emi import EMI
+from app.models.transaction import Transaction
 from app.models.user import User
 from app.repositories.credit_card import credit_card_repo
 from app.schemas.credit_card import (
@@ -120,6 +122,14 @@ class CreditCardService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Credit card not found.",
             )
+
+        # Unlink transactions and EMIs referencing this credit card
+        await Transaction.find(
+            Transaction.user_id == user.id, Transaction.credit_card_id == card.id
+        ).update({"$set": {"credit_card_id": None}})
+        await EMI.find(
+            EMI.user_id == user.id, EMI.credit_card_id == card.id
+        ).update({"$set": {"credit_card_id": None}})
 
         await credit_card_repo.delete(card)
 

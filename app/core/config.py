@@ -1,5 +1,5 @@
 from typing import List, Optional, Union
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -61,6 +61,15 @@ class Settings(BaseSettings):
         elif isinstance(v, (list, str)):
             return v
         raise ValueError(v)
+
+    @model_validator(mode="after")
+    def validate_production_secrets(self) -> "Settings":
+        if self.ENVIRONMENT.lower() == "production":
+            if self.SECRET_KEY == "pocketflow-secret-key-for-admin-session-cookie":
+                raise ValueError("SECRET_KEY must be overridden in production.")
+            if self.JWT_SECRET_KEY == "personal-finance-manager-secure-jwt-secret-key-32chars":
+                raise ValueError("JWT_SECRET_KEY must be overridden in production.")
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",

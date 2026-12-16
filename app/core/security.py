@@ -1,4 +1,4 @@
-import random
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Union
 
@@ -67,8 +67,8 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
 
 
 def generate_otp() -> str:
-    """Generate a secure 6-digit numeric OTP."""
-    return f"{random.randint(100000, 999999)}"
+    """Generate a cryptographically secure 6-digit numeric OTP."""
+    return f"{secrets.randbelow(900000) + 100000}"
 
 
 def utc_now() -> datetime:

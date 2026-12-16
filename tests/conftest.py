@@ -37,6 +37,7 @@ from app.models.user import User
 from app.models.monthly_plan import MonthlyPlan
 from app.models.subscription_plan import SubscriptionPlan
 from app.models.daily_usage import UserDailyUsage
+from app.models.plan_request import PlanUpgradeRequest
 from app.main import app
 
 
@@ -74,6 +75,7 @@ async def init_mock_db():
             MonthlyPlan,
             SubscriptionPlan,
             UserDailyUsage,
+            PlanUpgradeRequest,
         ],
     )
 
@@ -98,6 +100,7 @@ async def init_mock_db():
     await MonthlyPlan.delete_all()
     await SubscriptionPlan.delete_all()
     await UserDailyUsage.delete_all()
+    await PlanUpgradeRequest.delete_all()
     settings.SMTP_ENABLED = orig_smtp
 
 

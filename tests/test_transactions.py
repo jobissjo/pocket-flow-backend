@@ -142,3 +142,50 @@ async def test_transaction_lifecycle_and_balance_tracking(
     assert del_tx.status_code == 200
     acc_check4 = await client.get(f"/api/accounts/{account_id}", headers=auth_headers)
     assert acc_check4.json()["balance"] == 60000.0
+
+
+@pytest.mark.asyncio
+async def test_failed_transaction_update_preserves_balance(
+    client: AsyncClient, auth_headers: dict
+):
+    acc_resp = await client.post(
+        "/api/accounts",
+        headers=auth_headers,
+        json={
+            "name": "Safe Checking",
+            "bank_name": "Chase",
+            "account_type": "savings",
+            "account_number": "999988887777",
+            "balance": 10000.0,
+        },
+    )
+    assert acc_resp.status_code == 201
+    account_id = acc_resp.json()["id"]
+
+    cats_resp = await client.get("/api/categories", headers=auth_headers)
+    food_cat_id = next(c["id"] for c in cats_resp.json() if c["name"] == "Food & Dining")
+
+    tx_resp = await client.post(
+        "/api/transactions",
+        headers=auth_headers,
+        json={
+            "title": "Lunch",
+            "amount": 500.0,
+            "type": "expense",
+            "category_id": food_cat_id,
+            "account_id": account_id,
+        },
+    )
+    assert tx_resp.status_code == 201
+    tx_id = tx_resp.json()["id"]
+
+    # Invalid category_id should return 400 and leave balance untouched (9500.0)
+    bad_cat_resp = await client.patch(
+        f"/api/transactions/{tx_id}",
+        headers=auth_headers,
+        json={"category_id": "not-an-object-id"},
+    )
+    assert bad_cat_resp.status_code == 400
+
+    acc_check = await client.get(f"/api/accounts/{account_id}", headers=auth_headers)
+    assert acc_check.json()["balance"] == 9500.0
