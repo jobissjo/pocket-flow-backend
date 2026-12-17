@@ -127,6 +127,9 @@ class CreditCardService:
         await Transaction.find(
             Transaction.user_id == user.id, Transaction.credit_card_id == card.id
         ).update({"$set": {"credit_card_id": None}})
+        await Transaction.find(
+            Transaction.user_id == user.id, Transaction.to_credit_card_id == card.id
+        ).update({"$set": {"to_credit_card_id": None}})
         await EMI.find(
             EMI.user_id == user.id, EMI.credit_card_id == card.id
         ).update({"$set": {"credit_card_id": None}})

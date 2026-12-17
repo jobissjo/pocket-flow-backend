@@ -8,6 +8,7 @@ from pydantic import Field
 class TransactionType(str, Enum):
     INCOME = "income"
     EXPENSE = "expense"
+    TRANSFER = "transfer"
 
 
 class Transaction(Document):
@@ -15,9 +16,11 @@ class Transaction(Document):
     title: str
     amount: float
     type: TransactionType
-    category_id: Indexed(PydanticObjectId)
+    category_id: Optional[Indexed(PydanticObjectId)] = None
     account_id: Optional[Indexed(PydanticObjectId)] = None
     credit_card_id: Optional[Indexed(PydanticObjectId)] = None
+    to_account_id: Optional[Indexed(PydanticObjectId)] = None
+    to_credit_card_id: Optional[Indexed(PydanticObjectId)] = None
     date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
     notes: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))

@@ -32,10 +32,16 @@ class TransactionRepository(BaseRepository[Transaction]):
             query_dict["category_id"] = PydanticObjectId(params.category_id)
 
         if params.account_id:
-            query_dict["account_id"] = PydanticObjectId(params.account_id)
+            acc_oid = PydanticObjectId(params.account_id)
+            query_dict.setdefault("$and", []).append(
+                {"$or": [{"account_id": acc_oid}, {"to_account_id": acc_oid}]}
+            )
 
         if params.credit_card_id:
-            query_dict["credit_card_id"] = PydanticObjectId(params.credit_card_id)
+            card_oid = PydanticObjectId(params.credit_card_id)
+            query_dict.setdefault("$and", []).append(
+                {"$or": [{"credit_card_id": card_oid}, {"to_credit_card_id": card_oid}]}
+            )
 
         # Date range filtering
         if params.start_date or params.end_date:

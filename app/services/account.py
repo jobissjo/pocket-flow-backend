@@ -118,6 +118,9 @@ class AccountService:
         await Transaction.find(
             Transaction.user_id == user.id, Transaction.account_id == account.id
         ).update({"$set": {"account_id": None}})
+        await Transaction.find(
+            Transaction.user_id == user.id, Transaction.to_account_id == account.id
+        ).update({"$set": {"to_account_id": None}})
         await EMI.find(
             EMI.user_id == user.id, EMI.account_id == account.id
         ).update({"$set": {"account_id": None}})

@@ -189,3 +189,120 @@ async def test_failed_transaction_update_preserves_balance(
 
     acc_check = await client.get(f"/api/accounts/{account_id}", headers=auth_headers)
     assert acc_check.json()["balance"] == 9500.0
+
+
+@pytest.mark.asyncio
+async def test_account_transfer_and_credit_card_bill_payment(
+    client: AsyncClient, auth_headers: dict
+):
+    # 1. Create two bank accounts and a credit card
+    src_resp = await client.post(
+        "/api/accounts",
+        headers=auth_headers,
+        json={
+            "name": "Salary Account",
+            "bank_name": "HDFC",
+            "account_type": "savings",
+            "account_number": "111100001111",
+            "balance": 50000.0,
+        },
+    )
+    assert src_resp.status_code == 201
+    src_id = src_resp.json()["id"]
+
+    dst_resp = await client.post(
+        "/api/accounts",
+        headers=auth_headers,
+        json={
+            "name": "Savings Vault",
+            "bank_name": "ICICI",
+            "account_type": "savings",
+            "account_number": "222200002222",
+            "balance": 10000.0,
+        },
+    )
+    assert dst_resp.status_code == 201
+    dst_id = dst_resp.json()["id"]
+
+    card_resp = await client.post(
+        "/api/credit-cards",
+        headers=auth_headers,
+        json={
+            "card_name": "Millennia",
+            "provider": "HDFC",
+            "last_four": "1234",
+            "credit_limit": 100000.0,
+            "outstanding_amount": 12000.0,
+            "billing_date": 15,
+            "payment_due_date": 5,
+        },
+    )
+    assert card_resp.status_code == 201
+    card_id = card_resp.json()["id"]
+
+    # 2. Validation: same account transfer should fail (422)
+    same_acc_resp = await client.post(
+        "/api/transactions",
+        headers=auth_headers,
+        json={
+            "title": "Self Transfer",
+            "amount": 1000.0,
+            "type": "transfer",
+            "account_id": src_id,
+            "to_account_id": src_id,
+        },
+    )
+    assert same_acc_resp.status_code == 422
+
+    # 3. Account-to-account transfer: 15,000 from Salary -> Savings Vault
+    a2a_resp = await client.post(
+        "/api/transactions",
+        headers=auth_headers,
+        json={
+            "title": "Move to Savings",
+            "amount": 15000.0,
+            "type": "transfer",
+            "account_id": src_id,
+            "to_account_id": dst_id,
+        },
+    )
+    assert a2a_resp.status_code == 201
+    a2a_data = a2a_resp.json()
+    assert a2a_data["type"] == "transfer"
+    assert a2a_data["to_account_id"] == dst_id
+    assert a2a_data["to_account_name"] == "Savings Vault"
+
+    assert (await client.get(f"/api/accounts/{src_id}", headers=auth_headers)).json()["balance"] == 35000.0
+    assert (await client.get(f"/api/accounts/{dst_id}", headers=auth_headers)).json()["balance"] == 25000.0
+
+    # 4. Credit Card Bill Payment: 12,000 from Salary -> Millennia
+    cc_pay_resp = await client.post(
+        "/api/transactions",
+        headers=auth_headers,
+        json={
+            "title": "Pay Millennia Bill",
+            "amount": 12000.0,
+            "type": "transfer",
+            "account_id": src_id,
+            "to_credit_card_id": card_id,
+        },
+    )
+    assert cc_pay_resp.status_code == 201
+    cc_pay_id = cc_pay_resp.json()["id"]
+    assert cc_pay_resp.json()["to_credit_card_id"] == card_id
+    assert cc_pay_resp.json()["to_credit_card_name"] == "Millennia"
+
+    assert (await client.get(f"/api/accounts/{src_id}", headers=auth_headers)).json()["balance"] == 23000.0
+    assert (await client.get(f"/api/credit-cards/{card_id}", headers=auth_headers)).json()["outstanding_amount"] == 0.0
+
+    # 5. Dashboard summary should NOT count transfers as income or expense
+    summary_resp = await client.get("/api/dashboard/summary", headers=auth_headers)
+    assert summary_resp.status_code == 200
+    assert summary_resp.json()["total_income"] == 0.0
+    assert summary_resp.json()["total_expenses"] == 0.0
+
+    # 6. Deleting the credit card bill payment should revert both balances
+    del_resp = await client.delete(f"/api/transactions/{cc_pay_id}", headers=auth_headers)
+    assert del_resp.status_code == 200
+    assert (await client.get(f"/api/accounts/{src_id}", headers=auth_headers)).json()["balance"] == 35000.0
+    assert (await client.get(f"/api/credit-cards/{card_id}", headers=auth_headers)).json()["outstanding_amount"] == 12000.0

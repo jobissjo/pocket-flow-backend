@@ -8,14 +8,31 @@ class TransactionCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=150)
     amount: float = Field(..., gt=0, description="Amount must be positive")
     type: TransactionType
-    category_id: str
+    category_id: Optional[str] = None
     account_id: Optional[str] = None
     credit_card_id: Optional[str] = None
+    to_account_id: Optional[str] = None
+    to_credit_card_id: Optional[str] = None
     date: datetime = Field(default_factory=datetime.now)
     notes: Optional[str] = Field(None, max_length=500)
 
     @model_validator(mode="after")
     def validate_account_or_card(self):
+        if self.type == TransactionType.TRANSFER:
+            if self.credit_card_id:
+                raise ValueError("Transfers must be funded from a bank account, not a credit card.")
+            if not self.account_id:
+                raise ValueError("A transfer must specify a source account_id.")
+            if bool(self.to_account_id) == bool(self.to_credit_card_id):
+                raise ValueError("A transfer must specify either to_account_id or to_credit_card_id.")
+            if self.to_account_id and self.to_account_id == self.account_id:
+                raise ValueError("Source and destination accounts cannot be the same.")
+            return self
+
+        if not self.category_id:
+            raise ValueError("category_id is required for income and expense transactions.")
+        if self.to_account_id or self.to_credit_card_id:
+            raise ValueError("Destination account/card can only be set for transfer transactions.")
         if self.account_id and self.credit_card_id:
             raise ValueError("A transaction cannot be associated with both an account and a credit card.")
         if self.type == TransactionType.INCOME and self.credit_card_id:
@@ -32,6 +49,8 @@ class TransactionUpdate(BaseModel):
     category_id: Optional[str] = None
     account_id: Optional[str] = None
     credit_card_id: Optional[str] = None
+    to_account_id: Optional[str] = None
+    to_credit_card_id: Optional[str] = None
     date: Optional[datetime] = None
     notes: Optional[str] = Field(None, max_length=500)
 
@@ -42,13 +61,17 @@ class TransactionResponse(BaseModel):
     title: str
     amount: float
     type: TransactionType
-    category_id: str
+    category_id: Optional[str] = None
     category_name: Optional[str] = None
     category_icon: Optional[str] = None
     account_id: Optional[str] = None
     account_name: Optional[str] = None
     credit_card_id: Optional[str] = None
     credit_card_name: Optional[str] = None
+    to_account_id: Optional[str] = None
+    to_account_name: Optional[str] = None
+    to_credit_card_id: Optional[str] = None
+    to_credit_card_name: Optional[str] = None
     date: datetime
     notes: Optional[str] = None
     created_at: datetime
